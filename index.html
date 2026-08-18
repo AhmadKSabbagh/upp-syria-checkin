@@ -602,31 +602,7 @@ loadState();
 locateOnce();
 setInterval(locateOnce, 120000);
 </script>
-    <!-- باقي الصفحة -->
 
-  <script>
-  function onSignIn(googleUser) {
-    const profile = googleUser.getBasicProfile();
-    const email = profile.getEmail();
-
-    // قائمة المدراء المسموح لهم
-    const admins = ["ahmad@uppsyria.org"];
-
-    if (admins.includes(email)) {
-      // إظهار قسم Settings — admin
-      document.getElementById("admin-settings").style.display = "block";
-    } else {
-      // إخفاء قسم Settings — admin
-      document.getElementById("admin-settings").style.display = "none";
-    }
-
-    // الموظفين يشوفوا فقط Check-in / Check-out
-    document.getElementById("checkin-section").style.display = "block";
-  }
-  </script>
-
-</body>
-</html>
 
 </body>
 </html>
