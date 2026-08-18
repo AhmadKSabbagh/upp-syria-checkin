@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UPP Syria — Aleppo Office · Time Log</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{
+    --ink:#202A3B;
+    --paper:#EEF0EC;
+    --card:#FBFAF6;
+    --line:#CFCBBC;
+    --line-soft:#E2DFD3;
+    --stamp-in:#B23A2E;
+    --stamp-in-ink:#7A2620;
+    --stamp-out:#2F6E5B;
+    --stamp-out-ink:#1F4A3C;
+    --brass:#8E7433;
+    --muted:#6B6F76;
+    --font-display: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    font-family:var(--font-body);
+    color:var(--ink);
+    padding:32px 16px 64px;
+    min-height:100vh;
+  }
+  .wrap{max-width:640px;margin:0 auto;}
+  .masthead{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:10px;margin-bottom:22px;
+  }
+  .masthead .org h1{
+    font-family:var(--font-display);
+    font-size:26px;font-weight:700;margin:0;letter-spacing:0.3px;
+  }
+  .masthead .org .sub{
+    font-family:var(--font-mono);font-size:11px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:1.5px;margin-top:2px;
+  }
+  .masthead .date{
+    font-family:var(--font-mono);font-size:12px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:1px;text-align:right;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:24px;
+    margin-bottom:20px;
+    position:relative;
+    overflow:hidden;
+  }
+  .auth-gate{text-align:center;padding:10px 0 4px;}
+  .auth-gate p{font-size:13.5px;color:var(--muted);margin:0 0 16px;line-height:1.5;}
+  .auth-gate .note{font-size:11.5px;color:var(--muted);margin-top:14px;}
+  #g-signin{display:flex;justify-content:center;}
+  .identity-row{
+    display:flex;align-items:center;gap:10px;margin-bottom:18px;
+  }
+  .avatar{
+    width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;
+    flex-shrink:0;overflow:hidden;
+  }
+  .avatar img{width:100%;height:100%;object-fit:cover;}
+  .identity-text{flex:1;min-width:0;}
+  .identity-text .nm{font-size:14.5px;font-weight:600;}
+  .identity-text .em{font-size:12px;color:var(--muted);font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .signout{font-size:12px;color:var(--brass);cursor:pointer;text-decoration:underline;background:none;border:none;font-family:var(--font-body);}
+  .clock{
+    font-family:var(--font-mono);
+    font-size:44px;
+    text-align:center;
+    letter-spacing:2px;
+    margin:6px 0 18px;
+    color:var(--ink);
+  }
+  .status-line{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:13px;color:var(--muted);
+    border-top:1px dashed var(--line);
+    border-bottom:1px dashed var(--line);
+    padding:10px 0;margin-bottom:20px;
+  }
+  .pill{
+    font-family:var(--font-mono);
+    font-size:12px;padding:3px 9px;border-radius:20px;
+    border:1px solid var(--line);
+  }
+  .pill.on{border-color:var(--stamp-out);color:var(--stamp-out-ink);background:#EAF4F0;}
+  .pill.off{border-color:var(--line);color:var(--muted);}
+  .geo{font-family:var(--font-mono);font-size:11.5px;}
+  .punch-wrap{display:flex;justify-content:center;margin:6px 0 4px;position:relative;}
+  button.punch{
+    font-family:var(--font-display);
+    font-size:19px;font-weight:700;letter-spacing:1px;
+    padding:18px 40px;
+    border-radius:100px;
+    border:2px solid var(--ink);
+    background:var(--ink);
+    color:#fff;
+    cursor:pointer;
+    transition:transform .08s ease;
+  }
+  button.punch:active{transform:scale(0.96);}
+  button.punch.out{background:var(--stamp-out);border-color:var(--stamp-out-ink);}
+  button.punch.in{background:var(--stamp-in);border-color:var(--stamp-in-ink);}
+  button.punch:disabled{opacity:0.5;cursor:default;}
+  .manual-loc{display:none;text-align:center;margin-top:10px;}
+  .manual-loc a{font-size:12px;color:var(--brass);cursor:pointer;text-decoration:underline;}
+  .stamp{
+    position:absolute;top:50%;left:50%;
+    transform:translate(-50%,-50%) rotate(-14deg) scale(0.4);
+    opacity:0;
+    width:150px;height:150px;
+    border-radius:50%;
+    border:4px double currentColor;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    font-family:var(--font-display);font-weight:700;
+    pointer-events:none;
+    z-index:5;
+  }
+  .stamp.show{
+    animation:stampdown .6s cubic-bezier(.2,1.6,.4,1) forwards;
+  }
+  @keyframes stampdown{
+    0%{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(2.2);}
+    55%{opacity:0.92;transform:translate(-50%,-50%) rotate(-10deg) scale(0.92);}
+    75%{opacity:0.92;transform:translate(-50%,-50%) rotate(-10deg) scale(1.02);}
+    100%{opacity:0;transform:translate(-50%,-50%) rotate(-10deg) scale(1.02);}
+  }
+  .stamp .big{font-size:26px;}
+  .stamp .small{font-family:var(--font-mono);font-size:11px;font-weight:400;margin-top:2px;}
+  .section-title{
+    font-family:var(--font-mono);font-size:11px;text-transform:uppercase;
+    letter-spacing:1.5px;color:var(--muted);margin-bottom:12px;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .section-title button.link{
+    font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;
+    background:none;border:none;color:var(--brass);cursor:pointer;padding:0;text-decoration:underline;
+  }
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{
+    text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:0.8px;
+    color:var(--muted);font-weight:600;padding:6px 6px;border-bottom:1px solid var(--ink);
+  }
+  td{padding:8px 6px;border-bottom:1px solid var(--line-soft);vertical-align:top;}
+  td.action-in{color:var(--stamp-in-ink);font-weight:700;font-family:var(--font-mono);font-size:11px;}
+  td.action-out{color:var(--stamp-out-ink);font-weight:700;font-family:var(--font-mono);font-size:11px;}
+  td.loc{font-family:var(--font-mono);font-size:11px;color:var(--muted);}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:20px 0;}
+  details{margin-top:4px;}
+  summary{
+    cursor:pointer;font-size:11px;text-transform:uppercase;letter-spacing:1px;
+    color:var(--muted);font-family:var(--font-mono);padding:4px 0;
+  }
+  .settings-body{padding-top:14px;}
+  .settings-body p{font-size:12.5px;color:var(--muted);line-height:1.5;margin:6px 0 12px;}
+  .field-row{display:flex;gap:10px;align-items:center;margin-bottom:12px;}
+  .field-row label{
+    font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);
+    white-space:nowrap;min-width:110px;
+  }
+  input[type=text]{
+    flex:1;
+    font-family:var(--font-body);
+    font-size:14px;
+    padding:9px 10px;
+    border:1px solid var(--line);
+    border-radius:3px;
+    background:#fff;
+    color:var(--ink);
+  }
+  input[type=text]:focus{outline:2px solid var(--brass);outline-offset:0;border-color:var(--brass);}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+  button.small{
+    font-family:var(--font-body);font-size:12.5px;padding:7px 13px;
+    border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);cursor:pointer;
+  }
+  button.small:hover{border-color:var(--brass);}
+  .toast{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:4px;
+    font-size:13px;opacity:0;transition:opacity .25s ease;pointer-events:none;z-index:50;
+  }
+  .toast.show{opacity:1;}
+  @media(max-width:480px){
+    .clock{font-size:34px;}
+    button.punch{padding:16px 30px;font-size:16px;}
+    .masthead .org h1{font-size:20px;}
+    .field-row{flex-wrap:wrap;}
+    .field-row label{min-width:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="org">
+      <h1>UPP Syria</h1>
+      <div class="sub">Aleppo Office · Time Log</div>
+    </div>
+    <div class="date" id="today-date"></div>
+  </div>
+
+  <div class="card" id="auth-card">
+    <div class="auth-gate" id="auth-gate">
+      <p>Sign in with your Google account to check in or out.</p>
+      <div id="g-signin"></div>
+      <div class="note" id="gate-note"></div>
+    </div>
+
+    <div id="punch-area" style="display:none;">
+      <div class="identity-row">
+        <div class="avatar" id="avatar"></div>
+        <div class="identity-text">
+          <div class="nm" id="user-name"></div>
+          <div class="em" id="user-email"></div>
+        </div>
+        <button class="signout" id="signout-btn">Sign out</button>
+      </div>
+
+      <div class="clock" id="clock">--:--:--</div>
+
+      <div class="status-line">
+        <span id="status-pill" class="pill off">Not checked in</span>
+        <span class="geo" id="geo-status">Locating…</span>
+      </div>
+
+      <div class="punch-wrap">
+        <button class="punch in" id="punch-btn">Punch in</button>
+        <div class="stamp" id="stamp"></div>
+      </div>
+      <div class="manual-loc" id="manual-loc-wrap">
+        <a id="manual-loc-link">Can't get location — enter it manually</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">
+      <span>Ledger — office log</span>
+      <button class="link" id="toggle-scope">Show all</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Employee</th><th>Action</th><th>Time</th><th>Location</th></tr>
+      </thead>
+      <tbody id="log-body"></tbody>
+    </table>
+    <div class="empty" id="log-empty" style="display:none;">No punches logged yet today.</div>
+    <div class="btn-row">
+      <button class="small" id="export-btn">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Settings — admin</summary>
+      <div class="settings-body">
+        <p>Google Sign-In needs a Client ID from Google Cloud Console, registered to the domain this page is hosted on. Ask Claude for the setup steps if this is your first time.</p>
+        <div class="field-row">
+          <label for="clientid-input">Google Client ID</label>
+          <input type="text" id="clientid-input" placeholder="xxxxx.apps.googleusercontent.com">
+        </div>
+        <div class="field-row">
+          <label for="domain-input">Restrict email domain</label>
+          <input type="text" id="domain-input" placeholder="uppsyria.org (optional)">
+        </div>
+        <div class="field-row">
+          <label for="webhook-input">Google Sheet URL</label>
+          <input type="text" id="webhook-input" placeholder="https://script.google.com/macros/s/…/exec">
+        </div>
+        <div class="btn-row">
+          <button class="small" id="save-settings">Save settings</button>
+          <button class="small" id="clear-log">Clear office log</button>
+        </div>
+      </div>
+    </details>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let settings = { clientId:"", domain:"", webhook:"" };
+let log = [];
+let currentUser = null;
+let currentPos = null;
+let manualLocation = null;
+let scope = "today";
+let gsiReady = false;
+
+const $ = (id) => document.getElementById(id);
+
+function todayLabel(){
+  return new Date().toLocaleDateString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+}
+$("today-date").textContent = todayLabel();
+
+function tickClock(){
+  $("clock").textContent = new Date().toLocaleTimeString(undefined,{hour12:false});
+}
+setInterval(tickClock,1000); tickClock();
+
+async function loadState(){
+  try{
+    const s = await window.storage.get('checkpoint:settings', true);
+    if(s && s.value){ settings = JSON.parse(s.value); }
+  }catch(e){}
+  try{
+    const l = await window.storage.get('checkpoint:log', true);
+    if(l && l.value){ log = JSON.parse(l.value); }
+  }catch(e){}
+  $("clientid-input").value = settings.clientId || "";
+  $("domain-input").value = settings.domain || "";
+  $("webhook-input").value = settings.webhook || "";
+  renderLog();
+  initGoogleSignIn();
+}
+
+async function saveSettings(){
+  try{ await window.storage.set('checkpoint:settings', JSON.stringify(settings), true); }catch(e){}
+}
+async function saveLog(){
+  try{ await window.storage.set('checkpoint:log', JSON.stringify(log), true); }catch(e){}
+}
+
+function showToast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+function decodeJWT(token){
+  const payload = token.split('.')[1];
+  const json = decodeURIComponent(atob(payload.replace(/-/g,'+').replace(/_/g,'/')).split('').map(c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+  return JSON.parse(json);
+}
+
+function initGoogleSignIn(){
+  if(!settings.clientId){
+    $("gate-note").textContent = "Google Sign-In hasn't been set up yet. An admin needs to add a Client ID in Settings below.";
+    return;
+  }
+  if(typeof google === "undefined" || !google.accounts){
+    $("gate-note").textContent = "Google Sign-In can't load here — it needs to run on a real hosted domain, not this in-chat preview.";
+    return;
+  }
+  $("gate-note").textContent = "";
+  google.accounts.id.initialize({
+    client_id: settings.clientId,
+    callback: handleCredential
+  });
+  google.accounts.id.renderButton($("g-signin"), { theme:"outline", size:"large", text:"signin_with" });
+  gsiReady = true;
+}
+
+function handleCredential(response){
+  try{
+    const payload = decodeJWT(response.credential);
+    if(payload.exp * 1000 < Date.now()){
+      showToast("Sign-in expired, try again");
+      return;
+    }
+    if(settings.domain){
+      const domain = settings.domain.trim().toLowerCase();
+      const emailDomain = (payload.email || "").split('@')[1] || "";
+      if(emailDomain.toLowerCase() !== domain){
+        showToast("Only " + settings.domain + " accounts can check in");
+        return;
+      }
+    }
+    currentUser = { name: payload.name, email: payload.email, picture: payload.picture };
+    showPunchArea();
+  }catch(e){
+    showToast("Sign-in failed, try again");
+  }
+}
+
+function initials(name){
+  return (name||"").split(' ').filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+}
+
+function showPunchArea(){
+  $("auth-gate").style.display = "none";
+  $("punch-area").style.display = "block";
+  $("user-name").textContent = currentUser.name;
+  $("user-email").textContent = currentUser.email;
+  const av = $("avatar");
+  av.innerHTML = "";
+  if(currentUser.picture){
+    const img = document.createElement('img'); img.src = currentUser.picture; av.appendChild(img);
+  }else{
+    av.textContent = initials(currentUser.name);
+  }
+  updatePunchButton();
+  renderLog();
+}
+
+$("signout-btn").addEventListener('click', ()=>{
+  currentUser = null;
+  $("auth-gate").style.display = "block";
+  $("punch-area").style.display = "none";
+  if(gsiReady && typeof google !== "undefined"){ google.accounts.id.disableAutoSelect(); }
+  renderLog();
+});
+
+function lastEntryFor(email){
+  for(let i=log.length-1;i>=0;i--){
+    if(log[i].email === email) return log[i];
+  }
+  return null;
+}
+
+function isCheckedIn(email){
+  const last = lastEntryFor(email);
+  return last && last.action === 'in';
+}
+
+function updatePunchButton(){
+  if(!currentUser) return;
+  const btn = $("punch-btn");
+  const pill = $("status-pill");
+  if(isCheckedIn(currentUser.email)){
+    const last = lastEntryFor(currentUser.email);
+    btn.textContent = "Punch out";
+    btn.className = "punch out";
+    pill.textContent = "On the clock since " + new Date(last.ts).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+    pill.className = "pill on";
+  }else{
+    btn.textContent = "Punch in";
+    btn.className = "punch in";
+    pill.textContent = "Not checked in";
+    pill.className = "pill off";
+  }
+}
+
+function fmtLoc(entry){
+  if(entry.address) return entry.address;
+  if(entry.lat != null) return entry.lat.toFixed(4) + ", " + entry.lng.toFixed(4);
+  return "—";
+}
+
+function renderLog(){
+  const tbody = $("log-body");
+  tbody.innerHTML = "";
+  const now = new Date();
+  let rows = [...log].reverse();
+  if(scope === "today"){
+    rows = rows.filter(e => new Date(e.ts).toDateString() === now.toDateString());
+  }
+  $("log-empty").style.display = rows.length ? "none" : "block";
+  for(const e of rows){
+    const tr = document.createElement('tr');
+    const d = new Date(e.ts);
+    tr.innerHTML = `
+      <td>${escapeHtml(e.name)}</td>
+      <td class="${e.action==='in'?'action-in':'action-out'}">${e.action==='in'?'IN':'OUT'}</td>
+      <td class="loc">${d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td>
+      <td class="loc">${escapeHtml(fmtLoc(e))}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+function escapeHtml(s){
+  return (s||"").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function locateOnce(){
+  $("geo-status").textContent = "Locating…";
+  if(!navigator.geolocation){
+    $("geo-status").textContent = "Location unavailable";
+    $("manual-loc-wrap").style.display = "block";
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(async (pos)=>{
+    currentPos = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+    $("geo-status").textContent = currentPos.lat.toFixed(4) + ", " + currentPos.lng.toFixed(4);
+    $("manual-loc-wrap").style.display = "none";
+    try{
+      const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${currentPos.lat}&longitude=${currentPos.lng}&localityLanguage=en`);
+      if(r.ok){
+        const j = await r.json();
+        const addr = [j.locality, j.city, j.principalSubdivision].filter(Boolean).join(', ');
+        if(addr){ currentPos.address = addr; $("geo-status").textContent = addr; }
+      }
+    }catch(e){}
+  }, (err)=>{
+    $("geo-status").textContent = "Location blocked";
+    $("manual-loc-wrap").style.display = "block";
+  }, { enableHighAccuracy:true, timeout:8000, maximumAge:30000 });
+}
+
+$("manual-loc-link").addEventListener('click', ()=>{
+  const val = prompt("Enter your location (e.g. building or address):");
+  if(val){
+    manualLocation = val;
+    currentPos = null;
+    $("geo-status").textContent = val + " (manual)";
+  }
+});
+
+function fireStamp(action){
+  const stamp = $("stamp");
+  stamp.textContent = "";
+  const big = document.createElement('div'); big.className='big'; big.textContent = action==='in'?'IN':'OUT';
+  const small = document.createElement('div'); small.className='small'; small.textContent = new Date().toLocaleTimeString(undefined,{hour12:false});
+  stamp.appendChild(big); stamp.appendChild(small);
+  stamp.style.color = action==='in' ? 'var(--stamp-in-ink)' : 'var(--stamp-out-ink)';
+  stamp.classList.remove('show'); void stamp.offsetWidth; stamp.classList.add('show');
+}
+
+async function pushToSheet(entry){
+  if(!settings.webhook) return;
+  try{
+    await fetch(settings.webhook, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {'Content-Type':'text/plain'},
+      body: JSON.stringify(entry)
+    });
+  }catch(e){}
+}
+
+async function handlePunch(){
+  if(!currentUser) return;
+  const action = isCheckedIn(currentUser.email) ? 'out' : 'in';
+  const entry = {
+    id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+    name: currentUser.name,
+    email: currentUser.email,
+    action, ts: new Date().toISOString(),
+    lat: currentPos ? currentPos.lat : null,
+    lng: currentPos ? currentPos.lng : null,
+    accuracy: currentPos ? currentPos.accuracy : null,
+    address: currentPos && currentPos.address ? currentPos.address : (manualLocation || null)
+  };
+  log.push(entry);
+  await saveLog();
+  fireStamp(action);
+  updatePunchButton();
+  renderLog();
+  pushToSheet(entry);
+  showToast(action === 'in' ? 'Punched in' : 'Punched out');
+}
+
+function toCSV(){
+  const header = ['Employee','Email','Action','Timestamp','Latitude','Longitude','Accuracy (m)','Location'];
+  const rows = log.map(e => [e.name, e.email||'', e.action, e.ts, e.lat ?? '', e.lng ?? '', e.accuracy ?? '', e.address ?? '']);
+  const esc = v => `"${String(v).replace(/"/g,'""')}"`;
+  return [header, ...rows].map(r => r.map(esc).join(',')).join('\n');
+}
+
+$("export-btn").addEventListener('click', ()=>{
+  const csv = toCSV();
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `upp-syria-aleppo-log-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+$("toggle-scope").addEventListener('click', ()=>{
+  scope = scope === 'today' ? 'all' : 'today';
+  $("toggle-scope").textContent = scope === 'today' ? 'Show all' : 'Show today';
+  renderLog();
+});
+
+$("punch-btn").addEventListener('click', handlePunch);
+
+$("save-settings").addEventListener('click', async ()=>{
+  settings.clientId = $("clientid-input").value.trim();
+  settings.domain = $("domain-input").value.trim();
+  settings.webhook = $("webhook-input").value.trim();
+  await saveSettings();
+  showToast('Settings saved — reloading sign-in');
+  initGoogleSignIn();
+});
+
+$("clear-log").addEventListener('click', async ()=>{
+  if(!confirm('Clear the entire office log for everyone? This cannot be undone.')) return;
+  log = [];
+  await saveLog();
+  renderLog();
+  showToast('Log cleared');
+});
+
+loadState();
+locateOnce();
+setInterval(locateOnce, 120000);
+</script>
+</body>
+</html>
